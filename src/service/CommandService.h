@@ -1,23 +1,21 @@
 #pragma once
 
-#include <grpcpp/grpcpp.h>
-#include "../../proto/command.pb.h"
+#include <agrpc/asio_grpc.hpp>
+#include <boost/asio/awaitable.hpp>
 #include "../../proto/command.grpc.pb.h"
 
-// CommandGrpc 서비스 구현 클래스
-// command::CommandGrpc::Service를 상속받아 gRPC 서비스를 구현합니다.
-class CommandService final : public command::CommandGrpc::Service {
+// CommandService: Handles asynchronous gRPC requests for Command service
+class CommandService {
 public:
-    // gRPC 메서드 구현
-    // - context: 클라이언트 메타데이터, 타임아웃 등의 정보
-    // - request: 클라이언트가 보낸 요청 데이터
-    // - reply: 클라이언트에게 보낼 응답 데이터
-    grpc::Status Command(grpc::ServerContext* context,
-                         const command::CommandRequest* request,
-                         command::CommandReply* reply) override;
+    using RPC = agrpc::ServerRPC<&command::CommandGrpc::AsyncService::RequestCommand>;
+
+    // Registers the request handler for 'Command' RPC
+    static void register_service(agrpc::GrpcContext& grpc_context, command::CommandGrpc::AsyncService& service);
 
 private:
-    // 비즈니스 로직 처리 메서드
-    // 확장 시 이 메서드를 수정하거나 별도 클래스로 분리 가능
-    bool ProcessCommand(const std::string& correlation_id);
+    // Implementation of the command logic
+    static boost::asio::awaitable<void> handle_command(RPC& rpc, command::CommandRequest& request);
+
+    // Business logic
+    static bool process_command(const std::string& correlation_id);
 };

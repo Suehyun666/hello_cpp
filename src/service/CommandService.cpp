@@ -1,32 +1,31 @@
 #include "CommandService.h"
-// #include <spdlog/spdlog.h>
 
-grpc::Status CommandService::Command(grpc::ServerContext* context,
-                                     const command::CommandRequest* request,
-                                     command::CommandReply* reply) {
-    // 1. 요청에서 correlation_id 추출
-    const std::string& id = request->correlation_id();
+#include <boost/asio/detached.hpp>
 
-    // 2. 로그 출력 (선택사항)
-    // spdlog::debug("Received command with correlation_id: {}", id);
-
-    // 3. 비즈니스 로직 처리
-    //    여기에 실제 명령 처리 로직을 추가할 수 있습니다.
-    //    예: 데이터베이스 조회, 외부 API 호출 등
-    bool result = ProcessCommand(id);
-
-    // 4. 응답 설정
-    reply->set_correlation_id(id);
-    reply->set_success(result);
-
-    // 5. 성공 상태 반환
-    return grpc::Status::OK;
+void CommandService::register_service(agrpc::GrpcContext& grpc_context, command::CommandGrpc::AsyncService& service) {
+    agrpc::register_awaitable_rpc_handler<RPC>(
+        grpc_context.get_executor(), service,
+        [&](RPC& rpc, command::CommandRequest& request) -> boost::asio::awaitable<void> {
+            co_await handle_command(rpc, request);
+        },
+        boost::asio::detached
+    );
 }
 
-// 비즈니스 로직을 처리하는 private 메서드
-// 확장 시 이 부분을 수정하거나 다른 클래스로 분리할 수 있습니다.
-bool CommandService::ProcessCommand(const std::string& id) {
-    // TODO: 실제 비즈니스 로직 구현
-    // 현재는 항상 true 반환
+boost::asio::awaitable<void> CommandService::handle_command(RPC& rpc, command::CommandRequest& request) {
+    const std::string& id = request.correlation_id();
+    // spdlog::debug("Received command with correlation_id: {}", id);
+
+    bool result = process_command(id);
+
+    command::CommandReply reply;
+    reply.set_correlation_id(id);
+    reply.set_success(result);
+
+    co_await rpc.finish(reply, grpc::Status::OK);
+}
+
+bool CommandService::process_command(const std::string& id) {
+    // Determine success based on id or just return true as before
     return true;
 }

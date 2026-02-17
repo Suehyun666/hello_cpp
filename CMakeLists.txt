@@ -6,6 +6,9 @@ set(CMAKE_CXX_STANDARD 20)
 find_package(gRPC CONFIG REQUIRED)
 find_package(Protobuf CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
+find_package(asio-grpc CONFIG REQUIRED)
+
+add_definitions(-DAGRPC_ASIO_HAS_CO_AWAIT)
 
 add_executable(hello_server
         src/main.cpp
@@ -19,4 +22,5 @@ target_link_libraries(hello_server PRIVATE
         gRPC::grpc++_reflection
         protobuf::libprotobuf
         spdlog::spdlog
+        asio-grpc::asio-grpc
 )
