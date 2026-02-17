@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package command;
+
+service CommandGrpc {
+  rpc Command (CommandRequest) returns (CommandReply) {}
+}
+
+message CommandRequest {
+  string correlation_id = 1;
+}
+
+message CommandReply {
+  string correlation_id = 1;
+  bool success = 2;
+}
